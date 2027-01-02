@@ -61,7 +61,7 @@ func (n mapNode) mutate(ctx context.Context, c compilers.Compilers, path *field.
 // a non-string template key does not panic in MapIndex.
 func mapIndex(value any, k any) reflect.Value {
 	valueOf := reflect.ValueOf(value)
-	if valueOf.Kind() != reflect.Map || k == nil {
+	if valueOf.Kind() != reflect.Map {
 		return reflect.Value{}
 	}
 	key := reflect.ValueOf(k)
@@ -71,7 +71,7 @@ func mapIndex(value any, k any) reflect.Value {
 		}
 		key = key.Convert(valueOf.Type().Key())
 	}
-	if !key.Type().AssignableTo(valueOf.Type().Key()) {
+	if !key.IsValid() || !key.Type().AssignableTo(valueOf.Type().Key()) {
 		return reflect.Value{}
 	}
 	return valueOf.MapIndex(key)
@@ -120,7 +120,7 @@ func (n *scalarNode) mutate(ctx context.Context, c compilers.Compilers, path *fi
 		if compiler := c.Compiler(expression.Engine); compiler != nil {
 			projected, err := compilers.Execute(expression.Statement, value, bindings, compiler)
 			if err != nil {
-				return nil, err
+				return nil, field.InternalError(path, err)
 			}
 			rhs = projected
 		}
